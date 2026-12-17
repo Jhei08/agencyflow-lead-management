@@ -1,0 +1,653 @@
+{
+  "name": "AgencyFlow - Lead Management v0.3",
+  "nodes": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Receive Lead",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        288
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agencyflow/v3/leads",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "00000000-0000-4000-8001-000000000001"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Generate Request UUID",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        272,
+        416
+      ],
+      "parameters": {
+        "action": "generate",
+        "encodingType": "uuid"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Validate and Normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        416
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const requestId = $input.first().json.data;\ntry {\n  const body = $input.first().json.body;\n  const details = [];\n  const headers = $input.first().json.headers || {};\n  const rawKey = headers['idempotency-key'];\n  if (rawKey !== undefined && (typeof rawKey !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(rawKey))) details.push({field:'Idempotency-Key',issue:'Use 1-128 characters: letters, digits, dot, underscore, colon or hyphen.'});\n  if (!body || typeof body !== 'object' || Array.isArray(body)) {\n    return [{json:{http_status:400,response:{status:'error',request_id:requestId,error_code:'INVALID_INPUT',message:'Invalid lead data.',details:[{field:'body',issue:'Must be a JSON object.'}]}}}];\n  }\n  const limits = {name:120,email:254,company:160,country:100,service:120,source:100,message:2000};\n  const required = ['name','email','service'];\n  const lead = {};\n  for (const [field,max] of Object.entries(limits)) {\n    const value = body[field];\n    if (value === undefined || value === null || value === '') {\n      if (required.includes(field)) details.push({field,issue:'Required non-empty string.'});\n      else if (value === null) details.push({field,issue:'Must be a string.'});\n      else lead[field] = '';\n      continue;\n    }\n    if (typeof value !== 'string') { details.push({field,issue:'Must be a string.'}); continue; }\n    const normalized = value.trim().replace(/\\s+/g,' ');\n    if (required.includes(field) && !normalized) details.push({field,issue:'Required non-empty string.'});\n    if (normalized.length > max) details.push({field,issue:'Exceeds maximum length of '+max+'.'});\n    lead[field] = field === 'email' ? normalized.toLowerCase() : normalized;\n  }\n  if (lead.email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(lead.email)) details.push({field:'email',issue:'Invalid email format.'});\n  if (body.budget === undefined) lead.budget = null;\n  else if (typeof body.budget !== 'number' || !Number.isFinite(body.budget) || body.budget < 0) details.push({field:'budget',issue:'Must be a finite non-negative number.'});\n  else lead.budget = body.budget;\n  if (details.length) return [{json:{http_status:400,response:{status:'error',request_id:requestId,error_code:'INVALID_INPUT',message:'Invalid lead data.',details}}}];\n  lead.processed_at = new Date().toISOString();\n  return [{json:{request_id:requestId,lead,idempotency_key:rawKey === undefined ? '' : rawKey}}];\n} catch (error) {\n  return [{json:{http_status:500,response:{status:'error',request_id:requestId,error_code:'INTERNAL_ERROR',message:'Unable to process request.'}}}];\n}"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Valid Lead",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        752,
+        288
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Boolean($json.lead) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "Generate Lead UUID",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        320
+      ],
+      "parameters": {
+        "action": "generate",
+        "encodingType": "uuid"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "Prepare Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item=$input.first().json; const lead=item.lead; let score=0; if(lead.budget>=500)score+=50;else if(lead.budget>=200)score+=30;if(lead.company)score+=20;if(lead.message.length>=20)score+=20;if(lead.source)score+=10;lead.score=score;lead.priority=score>=70?'high':score>=40?'medium':'low';lead.lead_id=item.data;lead.created_at=lead.processed_at;const canonical=JSON.stringify([lead.name,lead.email,lead.company,lead.country,lead.service,lead.budget,lead.source,lead.message]);const dedup_key=JSON.stringify([lead.email,lead.service.toLowerCase()]);return [{json:{request_id:item.request_id,lead,idempotency_key:item.idempotency_key,canonical,dedup_key}}];"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "name": "Hash Payload",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        320
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "value": "={{ $json.canonical }}",
+        "dataPropertyName": "payload_hash",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "name": "Read Leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1552,
+        320
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_YOUR_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads_v03"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "name": "Resolve Existing Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const context=$('Hash Payload').first().json;const items=$input.all().map(i=>i.json);const request_id=context.request_id;\nif(items.some(r=>r.error)){return [{json:{write:false,http_status:500,response:{status:'error',request_id,error_code:'LOOKUP_ERROR',message:'Unable to check existing leads.'}}}];}\nconst rows=items.filter(r=>r.lead_id);const idem=context.idempotency_key ? rows.find(r=>r.idempotency_key===context.idempotency_key):undefined;\nif(idem){if(idem.payload_hash!==context.payload_hash)return [{json:{write:false,http_status:409,response:{status:'error',request_id,error_code:'IDEMPOTENCY_CONFLICT',message:'Idempotency key is already associated with different data.'}}}];const lead={lead_id:idem.lead_id,created_at:idem.created_at,name:idem.name,email:idem.email,company:idem.company||'',country:idem.country||'',service:idem.service,budget:idem.budget===''||idem.budget===undefined?null:Number(idem.budget),source:idem.source||'',message:idem.message||'',score:Number(idem.score),priority:idem.priority};return [{json:{write:false,http_status:200,response:{status:'replayed',persisted:true,request_id,original_request_id:String(idem.request_id),lead}}}];}\nif(rows.some(r=>r.dedup_key===context.dedup_key))return [{json:{write:false,http_status:409,response:{status:'error',request_id,error_code:'DUPLICATE_LEAD',message:'A lead already exists for this email and service.'}}}];\nreturn [{json:{write:true,request_id,lead:context.lead,idempotency_key:context.idempotency_key,payload_hash:context.payload_hash,dedup_key:context.dedup_key}}];"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "name": "Should Write",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2032,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.write }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "Store Lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2256,
+        96
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_YOUR_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads_v03"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_id": "={{ $json.lead.lead_id }}",
+            "created_at": "={{ $json.lead.created_at }}",
+            "name": "={{ $json.lead.name }}",
+            "email": "={{ $json.lead.email }}",
+            "company": "={{ $json.lead.company }}",
+            "country": "={{ $json.lead.country }}",
+            "service": "={{ $json.lead.service }}",
+            "budget": "={{ $json.lead.budget }}",
+            "source": "={{ $json.lead.source }}",
+            "message": "={{ $json.lead.message }}",
+            "score": "={{ $json.lead.score }}",
+            "priority": "={{ $json.lead.priority }}",
+            "request_id": "={{ $json.request_id }}",
+            "idempotency_key": "={{ $json.idempotency_key }}",
+            "payload_hash": "={{ $json.payload_hash }}",
+            "dedup_key": "={{ $json.dedup_key }}"
+          },
+          "schema": [
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "country",
+              "displayName": "country",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "budget",
+              "displayName": "budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "idempotency_key",
+              "displayName": "idempotency_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "payload_hash",
+              "displayName": "payload_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "dedup_key",
+              "displayName": "dedup_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "useAppend": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "name": "Respond Created",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2480,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({status:'created',persisted:true,request_id:$('Resolve Existing Lead').first().json.request_id,lead:$('Resolve Existing Lead').first().json.lead}) }}",
+        "options": {
+          "responseCode": 201
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "name": "Respond Existing",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2256,
+        288
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}"
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "name": "Respond Invalid",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1136,
+        384
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}"
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "name": "Respond Storage Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2480,
+        192
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({status:'error',request_id:$('Resolve Existing Lead').first().json.request_id,error_code:'STORAGE_ERROR',message:'Unable to confirm lead storage.'}) }}",
+        "options": {
+          "responseCode": 500
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Receive Lead": {
+      "main": [
+        [
+          {
+            "node": "Generate Request UUID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Request UUID": {
+      "main": [
+        [
+          {
+            "node": "Validate and Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and Normalize": {
+      "main": [
+        [
+          {
+            "node": "Valid Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Lead": {
+      "main": [
+        [
+          {
+            "node": "Generate Lead UUID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Invalid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Lead UUID": {
+      "main": [
+        [
+          {
+            "node": "Prepare Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Lead": {
+      "main": [
+        [
+          {
+            "node": "Hash Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash Payload": {
+      "main": [
+        [
+          {
+            "node": "Read Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Leads": {
+      "main": [
+        [
+          {
+            "node": "Resolve Existing Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Existing Lead": {
+      "main": [
+        [
+          {
+            "node": "Should Write",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Write": {
+      "main": [
+        [
+          {
+            "node": "Store Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Existing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Lead": {
+      "main": [
+        [
+          {
+            "node": "Respond Created",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Storage Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodeGroups": [
+    {
+      "id": "00000000-0000-4000-8002-000000000001",
+      "name": "Validate request",
+      "nodeNames": [
+        "Generate Request UUID",
+        "Validate and Normalize"
+      ],
+      "description": "Generate a request ID and validate the incoming lead."
+    },
+    {
+      "id": "00000000-0000-4000-8002-000000000002",
+      "name": "Prepare lead",
+      "nodeNames": [
+        "Generate Lead UUID",
+        "Prepare Lead",
+        "Hash Payload"
+      ],
+      "description": "Generate lead ID, scoring, keys and payload hash."
+    },
+    {
+      "id": "00000000-0000-4000-8002-000000000003",
+      "name": "Check existing",
+      "nodeNames": [
+        "Read Leads",
+        "Resolve Existing Lead"
+      ],
+      "description": "Read stored rows and resolve idempotency before deduplication."
+    },
+    {
+      "id": "00000000-0000-4000-8002-000000000004",
+      "name": "Resolve and respond",
+      "nodeNames": [
+        "Should Write",
+        "Store Lead",
+        "Respond Created",
+        "Respond Existing",
+        "Respond Storage Error"
+      ],
+      "description": "Persist new leads or return replay, conflict, and storage-error responses."
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+[
+  {
+    "id": "D01",
+    "key": "AFV03-FIRST-01",
+    "body": {
+      "name": "D03 Synthetic",
+      "email": "first-v03@example.com",
+      "service": "Automation",
+      "budget": 500,
+      "company": "Example",
+      "source": "test",
+      "message": "Synthetic message more than 20 characters."
+    },
+    "expected": 201
+  },
+  {
+    "id": "D02",
+    "key": "AFV03-OTHER-02",
+    "body": {
+      "name": "D03 Synthetic",
+      "email": "first-v03@example.com",
+      "service": "Automation",
+      "budget": 500,
+      "company": "Example",
+      "source": "test",
+      "message": "Synthetic message more than 20 characters."
+    },
+    "expected": 409
+  },
+  {
+    "id": "D03",
+    "key": "AFV03-SVC-03",
+    "body": {
+      "name": "D03 Synthetic",
+      "email": "first-v03@example.com",
+      "service": "Analytics",
+      "budget": 500,
+      "company": "Example",
+      "source": "test",
+      "message": "Synthetic message more than 20 characters."
+    },
+    "expected": 201
+  },
+  {
+    "id": "D04",
+    "key": "AFV03-UPPER-04",
+    "body": {
+      "name": "D03 Synthetic",
+      "email": "  FIRST-V03@EXAMPLE.COM ",
+      "service": "Automation",
+      "budget": 500,
+      "company": "Example",
+      "source": "test",
+      "message": "Synthetic message more than 20 characters."
+    },
+    "expected": 409
+  },
+  {
+    "id": "D05",
+    "key": "AFV03-FIRST-01",
+    "body": {
+      "name": "D03 Synthetic",
+      "email": "first-v03@example.com",
+      "service": "Automation",
+      "budget": 500,
+      "company": "Example",
+      "source": "test",
+      "message": "Synthetic message more than 20 characters."
+    },
+    "expected": 200
+  },
+  {
+    "id": "D06",
+    "key": "AFV03-FIRST-01",
+    "body": {
+      "name": "D03 Synthetic",
+      "email": "first-v03@example.com",
+      "service": "Automation",
+      "budget": 600,
+      "company": "Example",
+      "source": "test",
+      "message": "Synthetic message more than 20 characters."
+    },
+    "expected": 409
+  },
+  {
+    "id": "D07",
+    "body": {
+      "name": "AFV03 No Key",
+      "email": "no-key-v03@example.com",
+      "service": "Automation"
+    },
+    "expected": 201
+  },
+  {
+    "id": "D08",
+    "key": "bad key with spaces",
+    "body": {
+      "name": "AFV03 Bad Key",
+      "email": "badkey-v03@example.com",
+      "service": "Automation"
+    },
+    "expected": 400
+  },
+  {
+    "id": "D09",
+    "body": {
+      "email": "bad-v03@example.com",
+      "service": "Automation"
+    },
+    "expected": 400
+  },
+  {
+    "id": "D10",
+    "raw": "{\"name\":",
+    "expected": 422
+  },
+  {
+    "id": "D12-null",
+    "key": "AFV03-NULL",
+    "body": {
+      "name": "AFV03 Null",
+      "email": "null-v03@example.com",
+      "service": "Automation"
+    },
+    "expected": 201
+  },
+  {
+    "id": "D12-zero",
+    "key": "AFV03-ZERO",
+    "body": {
+      "name": "AFV03 Zero",
+      "email": "zero-v03@example.com",
+      "service": "Automation",
+      "budget": 0
+    },
+    "expected": 201
+  },
+  {
+    "id": "D13",
+    "key": "AFV03-FORMULA",
+    "body": {
+      "name": "=1+1",
+      "email": "formula-v03@example.com",
+      "service": "+1",
+      "company": "-1",
+      "message": "@SUM(1,2)",
+      "source": "AFV03-FORMULA"
+    },
+    "expected": 201
+  },
+  {
+    "id": "D19",
+    "key": "AFV03-FIRST-01",
+    "body": {
+      "name": "D03 Synthetic",
+      "email": "first-v03@example.com",
+      "service": "Automation",
+      "budget": 500,
+      "company": "Example",
+      "source": "test",
+      "message": "Synthetic message more than 20 characters."
+    },
+    "expected": 200
+  },
+  {
+    "id": "D20",
+    "key": "AFV03-FIRST-01",
+    "body": {
+      "message": "Synthetic message more than 20 characters.",
+      "source": "test",
+      "company": "Example",
+      "budget": 500,
+      "service": "Automation",
+      "email": "first-v03@example.com",
+      "name": "D03 Synthetic"
+    },
+    "expected": 200
+  },
+  {
+    "id": "D15-a",
+    "key": "AFV03-CONCURRENT-SAME",
+    "body": {
+      "name": "AFV03 Concurrent",
+      "email": "concurrent-same-v03@example.com",
+      "service": "Automation"
+    },
+    "expected": "one 201 and one 200 across pair",
+    "concurrent": "D15"
+  },
+  {
+    "id": "D15-b",
+    "key": "AFV03-CONCURRENT-SAME",
+    "body": {
+      "name": "AFV03 Concurrent",
+      "email": "concurrent-same-v03@example.com",
+      "service": "Automation"
+    },
+    "expected": "one 201 and one 200 across pair",
+    "concurrent": "D15"
+  },
+  {
+    "id": "D16-a",
+    "key": "AFV03-CONCURRENT-A",
+    "body": {
+      "name": "AFV03 Concurrent",
+      "email": "concurrent-dedup-v03@example.com",
+      "service": "Automation"
+    },
+    "expected": "one 201 and one 409 across pair",
+    "concurrent": "D16"
+  },
+  {
+    "id": "D16-b",
+    "key": "AFV03-CONCURRENT-B",
+    "body": {
+      "name": "AFV03 Concurrent",
+      "email": "concurrent-dedup-v03@example.com",
+      "service": "Automation"
+    },
+    "expected": "one 201 and one 409 across pair",
+    "concurrent": "D16"
+  }
+]
