@@ -37,6 +37,24 @@ The lookup and append are separate operations; see the [detailed architecture](A
 
 Twenty v0.3 test cases were assessed: **16 passed, 2 failed and 2 were partial**. Twelve synthetic rows remained after testing. Two 201 responses in the initial concurrent round did not have surviving rows. See [TEST_REPORT.md](TEST_REPORT.md) for the full breakdown and [LIMITATIONS.md](LIMITATIONS.md) for production requirements.
 
+### Synthetic portfolio demonstration
+
+A separate local workflow processed five synthetic leads sequentially: **five HTTP 201 responses and five matching stored rows**. Three scored 100/high, one 50/medium and one 20/low. This independent demonstration is not a client engagement. The [synthetic inputs](portfolio_demo_inputs.json) and a [sanitized real HTTP response](portfolio_demo_response_sanitized.json) are available for review. These sequential results do not address the concurrency failures above.
+
+### Screenshots
+
+**Workflow overview**
+
+![Lead management workflow overview](screenshots/01-workflow.png)
+
+**Successful synthetic execution**
+
+![Synthetic execution result](screenshots/02-execution.png)
+
+**Stored synthetic leads**
+
+![Synthetic leads and priorities](screenshots/03-results.png)
+
 ## Limitations
 
 Concurrent requests can both pass the lookup and create duplicate rows. The initial concurrent write mode also lost two acknowledged rows; the later append test did not establish an atomicity or exactly-once guarantee. The sanitized export has not been re-imported or retested. Production use requires transactional uniqueness and additional controls; see [limitations](LIMITATIONS.md).

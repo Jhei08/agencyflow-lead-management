@@ -18,6 +18,24 @@ Proyecto independiente con datos sintéticos. No se presenta como trabajo contra
 
 Se evaluaron veinte casos v0.3: **16 aprobados, 2 fallidos y 2 parciales**. Quedaron doce filas sintéticas; dos respuestas 201 de la primera ronda concurrente no tenían fila sobreviviente. Consulta [TEST_REPORT.md](TEST_REPORT.md) y [LIMITATIONS.md](LIMITATIONS.md).
 
+### Demostraci?n de portafolio con datos sint?ticos
+
+Un workflow local independiente proces? cinco prospectos sint?ticos de forma secuencial: **cinco respuestas HTTP 201 y cinco filas almacenadas correspondientes**. Tres obtuvieron 100/high, uno 50/medium y uno 20/low. Es una demostraci?n propia, no un proyecto contratado. Consulta los [datos de entrada sint?ticos](portfolio_demo_inputs.json) y una [respuesta HTTP real sanitizada](portfolio_demo_response_sanitized.json). Estos resultados secuenciales no resuelven los fallos hist?ricos de concurrencia.
+
+### Capturas
+
+**Vista general del workflow**
+
+![Vista general del workflow](screenshots/01-workflow.png)
+
+**Ejecuci?n sint?tica exitosa**
+
+![Resultado de ejecuci?n sint?tica](screenshots/02-execution.png)
+
+**Prospectos sint?ticos almacenados**
+
+![Prospectos y prioridades](screenshots/03-results.png)
+
 Incluye [arquitectura](ARCHITECTURE.md), [instalación](INSTALLATION.md), [workflow sanitizado](workflow.sanitized.json), [ejemplos](examples.json), [casos](lead_management_v0.3_test_cases.json), [script local](test_lead_management_v0.3.ps1) y [caso de estudio](CASE_STUDY_ES.md). El script escribe filas sintéticas, no publica ni despublica y requiere un entorno local aislado y autorización.
 
 [README / Inicio](README.md) ? [Inventory / Inventario](INVENTORY.md)

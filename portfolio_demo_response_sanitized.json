@@ -1,0 +1,24 @@
+{
+  "description": "Real HTTP response from a synthetic local demonstration; request_id and lead_id redacted.",
+  "http_status": 201,
+  "body": {
+    "status": "created",
+    "persisted": true,
+    "request_id": "[redacted]",
+    "lead": {
+      "name": "Demo Contact One",
+      "email": "contact1@example.com",
+      "company": "Asterlane Process Studio",
+      "country": "Canada",
+      "service": "Lead Management",
+      "source": "website",
+      "message": "Synthetic request to streamline lead intake.",
+      "budget": 1200,
+      "processed_at": "2026-12-17T17:05:24.814Z",
+      "score": 100,
+      "priority": "high",
+      "lead_id": "[redacted]",
+      "created_at": "2026-12-17T17:05:24.814Z"
+    }
+  }
+}
