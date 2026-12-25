@@ -4,6 +4,8 @@ Proyecto independiente de portafolio que recibe prospectos sintéticos mediante 
 
 **Estado:** demostración. Se verificaron la deduplicación y la recuperación idempotente secuenciales. Las solicitudes simultáneas generaron duplicados y dos filas fueron sobrescritas en la primera ronda concurrente. El append nativo conservó las cuatro filas de una segunda ronda, pero no impidió duplicados. No es un sistema listo para producción concurrente.
 
+[Ver el vídeo](https://youtu.be/o1-6I7-BwiA) o [probar la simulación interactiva](https://jhei08.github.io/agencyflow-interactive-demo/). El simulador utiliza datos sintéticos y funciona de forma independiente del flujo de n8n. Narración generada por inteligencia artificial con Supertonic 3.
+
 ## Capacidades demostradas
 
 - Webhook de estilo REST con respuestas estructuradas 201, 200, 400, 409 y 500; n8n rechazó JSON malformado con 422.
