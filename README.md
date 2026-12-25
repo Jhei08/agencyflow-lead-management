@@ -4,6 +4,8 @@ An independent portfolio project that receives a synthetic sales lead through an
 
 **Status:** demonstration only. Sequential duplicate detection and idempotent replay were verified. Concurrent requests produced duplicates, and two rows were overwritten during the initial concurrent test. Native append retained all four rows in a later concurrent round but did not enforce uniqueness. This is not a production-ready concurrent system.
 
+[Watch the Spanish explainer](https://youtu.be/o1-6I7-BwiA) or [try the interactive simulation](https://jhei08.github.io/agencyflow-interactive-demo/). The simulation uses synthetic data and runs separately from this n8n workflow. AI narration by Supertonic 3.
+
 ## Business problem
 
 B2B teams receiving inquiries from multiple channels need consistent contact information and a clear way to prioritize follow-up. Invalid data and repeated submissions make review and handoff harder. This demonstration explores a repeatable intake process using synthetic leads.
